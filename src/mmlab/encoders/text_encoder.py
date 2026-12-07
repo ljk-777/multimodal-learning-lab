@@ -13,7 +13,6 @@ class DistilBERTTextEncoder(nn.Module):
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.backbone = AutoModel.from_pretrained(model_name)
-        self.backbone
         self.max_length = max_length
         self.output_dim = self.backbone.config.dim
 
