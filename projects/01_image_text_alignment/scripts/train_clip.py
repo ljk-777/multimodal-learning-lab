@@ -49,8 +49,11 @@ def train_one_epoch(model,loader,optimizer,device):
         loss = symmetric_info_nce(logits)
 
         #bachward
-        loss.backward
+        loss.backward()
 
+        #Update parameters
+        optimizer.step()
+        
         with torch.no_grad():
             model.logit_scale.clamp_(max=math.log(100))
 
