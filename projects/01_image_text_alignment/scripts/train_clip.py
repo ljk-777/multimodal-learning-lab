@@ -8,10 +8,14 @@ from torch.utils.data import DataLoader
 
 from mmlab.data.cached_features import CachedFeatureDataset
 from mmlab.models.clip import CLIPAlignment
-from mmlab.losses.contrastive import symmetric_info_nce
+from mmlab.losses.contrastive import (
+    symmetric_info_nce,
+    multi_positive_info_nce,
+)
+
 from mmlab.evaluation.retrieval import evaluate_retrieval
 
-def train_one_epoch(model,loader,optimizer,device):
+def train_one_epoch(model,loader,optimizer,device,mode):
 
     model.train()
 
@@ -24,19 +28,24 @@ def train_one_epoch(model,loader,optimizer,device):
         text_features = batch["text_features"]
 
         b = image_features.shape[0]
+        num_captions = text_features.shape[1]
 
         if b<2 :
             continue
 
-         # Randomly select one caption per image
-        caption_indices = torch.randint(
-            0,text_features.shape[1],(b,)
-        )
+        if mode == "single":
+            # Randomly select one caption per image
+            caption_indices = torch.randint(
+                0,num_captions,(b,)
+            )
 
-        text_features = text_features[
-            torch.arange(b),
-            caption_indices,
-        ]
+            text_features = text_features[
+                torch.arange(b),
+                caption_indices,
+            ]
+
+        else:
+            text_features = text_features.flatten(0, 1)
 
         image_features = image_features.to(device)
         text_features = text_features.to(device)
@@ -46,14 +55,33 @@ def train_one_epoch(model,loader,optimizer,device):
 
         logits = model(image_features,text_features)
 
-        loss = symmetric_info_nce(logits)
+        # Contrastive loss
+        if mode == "single":
+            loss = symmetric_info_nce(logits)
 
+        else:
+            image_indices = torch.arange(
+                b,device=device
+            )
+
+            caption_owner = image_indices.repeat_interleave(
+                num_captions,
+            )
+
+            positive_mask = (
+                image_indices.unsqueeze(1)
+                == caption_owner.unsqueeze(0)
+            )
+
+            loss = multi_positive_info_nce(
+                logits,positive_mask
+            )
         #bachward
         loss.backward()
 
         #Update parameters
         optimizer.step()
-        
+
         with torch.no_grad():
             model.logit_scale.clamp_(max=math.log(100))
 
@@ -133,6 +161,11 @@ def main():
          default="outputs/checkpoints/clip_single_best.pt",
     )
 
+    parser.add_argument(
+        "--mode",
+        choices=["single","multi"],
+        default="single",
+    )
     args = parser.parse_args()
 
     torch.manual_seed(42)
@@ -158,7 +191,9 @@ def main():
         train_dataset,
         batch_size = args.batch_size,
         shuffle = True,
-        num_workers = 0
+        num_workers = 0,
+        generator=torch.Generator().manual_seed(42),
+
     )
 
     model = CLIPAlignment().to(device)
@@ -192,7 +227,10 @@ def main():
             train_loader,
             optimizer,
             device,
+            args.mode,
         )
+
+        print("Training mode:", args.mode)
 
         elapsed = time.perf_counter() - start
 
