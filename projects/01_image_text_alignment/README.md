@@ -97,4 +97,4 @@ The experiments use a single random seed. Multi-positive training processes more
 
 ![Training Loss](reports/figures/training_loss.png)
 
-![Validation Recall](reports/figures/validation_recall.png)
+![Validation Recall](reports/figures/Validation_recall.png)
