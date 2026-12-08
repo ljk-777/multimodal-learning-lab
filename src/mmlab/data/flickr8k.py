@@ -31,7 +31,7 @@ class Flickr8kDataset(Dataset):
             "captions": captions
         }
 
-def flickr8k_clooate_fn(batch):
+def flickr8k_collate_fn(batch):
 
     return {
         "image_ids":[
