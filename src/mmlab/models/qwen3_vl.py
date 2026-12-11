@@ -26,6 +26,9 @@ class Qwen3VLRunner:
             model_name
         )
 
+        # Left padding for batched generation
+        self.processor.tokenizer.padding_side = "left"
+
         # Do not load model weights during initialization
         self.model = None
 
@@ -55,20 +58,24 @@ class Qwen3VLRunner:
 
         self.model.eval()
 
-    def prepare_inputs(self, messages):
+    def prepare_batch_inputs(self,messages_batch):
 
-        inputs = self.processor.apply_chat_template(
-            messages,
+        return self.processor.apply_chat_template(
+            messages_batch,
             tokenize=True,
             add_generation_prompt=True,
             return_dict=True,
             return_tensors="pt",
+            processor_kwargs={"padding": True},
         )
+    
+    def prepare_inputs(self, messages):
 
-        return inputs
+        return self.prepare_batch_inputs([messages])
+
 
     @torch.inference_mode()
-    def generate(self, inputs, max_new_tokens=8):
+    def generate_batch(self, inputs, max_new_tokens=8):
 
         if self.model is None:
             raise RuntimeError(
@@ -90,19 +97,33 @@ class Qwen3VLRunner:
 
         new_ids = generated_ids[:, input_length:]
 
-        output_text = self.processor.batch_decode(
+        output_texts = self.processor.batch_decode(
             new_ids,
             skip_special_tokens=True,
             clean_up_tokenization_spaces=False,
         )
 
-        return output_text[0].strip()
+        return [text.strip() for text in output_texts]
 
-    def predict(self, messages, max_new_tokens=8):
+    def generate(self,inputs,max_new_tokens=8):
 
-        inputs = self.prepare_inputs(messages)
+        return self.generate_batch(
+            inputs,
+            max_new_tokens=max_new_tokens,
+        )[0]
 
-        return self.generate(
+    def predict_batch(self, messages_batch, max_new_tokens=8):
+
+        inputs = self.prepare__batch_inputs(messages_batch)
+
+        return self.generate_batch(
             inputs,
             max_new_tokens=max_new_tokens,
         )
+
+    def predict(self, messages, max_new_tokens=8):
+
+        return self.predict_batch(
+            [messages],
+            max_new_tokens=max_new_tokens,
+        )[0]
