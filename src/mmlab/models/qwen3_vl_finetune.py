@@ -125,7 +125,7 @@ def load_trainable_model(
     )
 
     # 4. Inject trainable adapters
-    model = get_pert_model(
+    model = get_peft_model(
         model,
         lora_config,
     )
@@ -160,6 +160,7 @@ def load_trainable_model(
             raise RuntimeError(
                 f"Unexpected trainable parameter: {name}"
             )
+        
         if "language_model" not in name:
             raise RuntimeError(
                 f"Unexpected LoRA location: {name}"
