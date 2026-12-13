@@ -380,14 +380,14 @@ def train(
 
                 (output_dir / "summary.json").write_text(
                     json.dumps(summary,indent=2),
-                    encoding="ttf-8",
+                    encoding="utf-8",
                 )
 
-            log_file.write(
-                json.dumps(record) + "\n"
-            )
+                log_file.write(
+                    json.dumps(record) + "\n"
+                )
 
-            log_file.flush()
+                log_file.flush()
 
     print("\nBest validation loss:", best_val_loss)
     print("Best adapter:", best_adapter)
@@ -400,7 +400,7 @@ def main():
 
     parser.add_argument(
         "--mode",
-        choices=["lora","alora"],
+        choices=["lora","qlora"],
         default="lora",
     )
 
