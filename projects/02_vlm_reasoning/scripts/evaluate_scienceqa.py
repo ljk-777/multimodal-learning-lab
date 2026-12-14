@@ -272,21 +272,23 @@ def main():
     if args.batch_size < 1 or args.max_new_tokens < 1:
         raise ValueError("Invalid inference settings")
 
-    # Select a reproducible subset
-    if args.limit ==0:
-        indices = list(range(len(dataset)))
-
     if args.max_pixels < 65536:
         raise ValueError("Image pixel limit is too small")
 
-    else:
+    # Select a reproducible subset
+    if args.limit == 0:
+        indices = list(range(len(dataset)))
 
+    else:
         rng = random.Random(args.seed)
 
         indices = rng.sample(
             range(len(dataset)),
             args.limit,
         )
+
+    if not indices:
+        raise ValueError("No samples selected")
 
     print("Available samples:", len(dataset))
     print("Selected samples:", len(indices))
