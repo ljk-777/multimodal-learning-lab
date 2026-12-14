@@ -175,7 +175,7 @@ class Qwen3VLRunner:
 
     def predict_batch(self, messages_batch, max_new_tokens=8):
 
-        inputs = self.prepare__batch_inputs(messages_batch)
+        inputs = self.prepare_batch_inputs(messages_batch)
 
         return self.generate_batch(
             inputs,
