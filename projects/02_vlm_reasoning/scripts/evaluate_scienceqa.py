@@ -13,7 +13,7 @@ from mmlab.data.scienceqa import (
 from mmlab.models.qwen3_vl import Qwen3VLRunner
 
 from mmlab.evaluation.qa import (
-    parse_answer,
+    parse_choice_answer,
     compute_accuracy,
 )
 
@@ -449,11 +449,15 @@ def main():
                         "topic": sample["topic"],
                         "multimodal": {
                             "raw": full,
-                            "prediction": parse_answer(full, n),
+                            "prediction": parse_choice_answer(
+                                full, sample["choices"]
+                            ),
                         },
                         "text_only": {
                             "raw": text,
-                            "prediction": parse_answer(text, n),
+                            "prediction": parse_choice_answer(
+                                text, sample["choices"]
+                            ),
                         },
                     }
 

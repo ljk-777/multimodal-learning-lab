@@ -58,3 +58,39 @@ def compute_accuracy(predictions,answers):
         "accuracy": correct / total,
         "invalid_rate": invalid / total,
     }
+
+def parse_choice_answer(text, choices):
+
+    # First try the original strict parser
+    prediction = parse_answer(text, len(choices))
+
+    if prediction is not None:
+        return prediction
+
+    # Accept "B. armored catfish" format
+    match = re.fullmatch(
+        r"(?:Answer\s*:\s*)?([A-Z])\.\s*(.+)",
+        text.strip(),
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    if match is None:
+        return None
+
+    index = ord(match.group(1).upper()) - ord("A")
+
+    if not 0 <= index < len(choices):
+        return None
+
+    generated_choice = " ".join(
+        match.group(2).split()
+    ).casefold()
+
+    expected_choice = " ".join(
+        choices[index].split()
+    ).casefold()
+
+    if generated_choice == expected_choice:
+        return index
+
+    return None
