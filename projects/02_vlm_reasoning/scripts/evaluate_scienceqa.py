@@ -244,6 +244,22 @@ def main():
         action="store_true",
     )
 
+    parser.add_argument(
+        "--adapter",
+        type=str,
+        default=None,
+    )
+
+    parser.add_argument(
+        "--quantized",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "--max-pixels",
+        type=int,
+        default=1024 * 1024,
+    )
     args = parser.parse_args()
 
     dataset = ScienceQAImageDataset(
@@ -260,6 +276,9 @@ def main():
     if args.limit ==0:
         indices = list(range(len(dataset)))
 
+    if args.max_pixels < 65536:
+        raise ValueError("Image pixel limit is too small")
+
     else:
 
         rng = random.Random(args.seed)
@@ -272,7 +291,19 @@ def main():
         print("Available samples:", len(dataset))
         print("Selected samples:", len(indices))
 
-        runner=Qwen3VLRunner()
+        runner=Qwen3VLRunner(
+            adapter_path=args.adapter,
+            quantized=args.quantized,
+            max_pixels=args.max_pixels,
+        )
+
+        print("Adapter:", args.adapter)
+        print("Quantized:", args.quantized)
+
+        print(
+            "Image processor size:",
+            runner.processor.image_processor.size,
+        )
 
         # Local preprocessing only
         if args.dry_run:
@@ -304,6 +335,9 @@ def main():
         # Save experiment configuration
         config = {
             "model": runner.model_name,
+            "adapter": args.adapter,
+            "quantized": args.quantized,
+            "max_pixels": args.max_pixels,
             "split": args.split,
             "limit": args.limit,
             "seed": args.seed,

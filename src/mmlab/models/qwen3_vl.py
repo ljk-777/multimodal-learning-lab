@@ -14,16 +14,27 @@ class Qwen3VLRunner:
         self,
         model_name="Qwen/Qwen3-VL-2B-Instruct",
         device="cuda",
+        adapter_path=None,
+        quantized=False,
+        max_pixels=1024 * 1024,
     ):
         self.model_name = model_name
         self.device = torch.device(device)
+
+        self.adapter_path = adapter_path
+        self.quantized = quantized
+        self.max_pixels = max_pixels
 
         self.config = AutoConfig.from_pretrained(
             model_name
         )
 
         self.processor = AutoProcessor.from_pretrained(
-            model_name
+            model_name,
+            size={
+                "shortest_edge": 65536,
+                "longest_edge": max_pixels,
+            }
         )
 
         # Left padding for batched generation
@@ -47,16 +58,66 @@ class Qwen3VLRunner:
             else torch.float32
         )
 
-        self.model = (
-            Qwen3VLForConditionalGeneration
-            .from_pretrained(
-                self.model_name,
-                dtype=dtype,
-            )
-            .to(self.device)
-        )
+        #1. Load base model
+        if self.quantized:
 
-        self.model.eval()
+            if self.device.type != "cuda":
+                raise RuntimeError(
+                    "Quantized inference requires CUDA"
+                )
+
+            from mmlab.models.qwen3_vl_finetune import (
+                build_4bit_config,
+            )
+
+            model = (
+                Qwen3VLForConditionalGeneration
+                .from_pretrained(
+                    self.model_name,
+                    dtype=torch.bfloat16,
+                    quantization_config=build_4bit_config(),
+                    device_map={
+                        "": self.device.index or 0
+                    },
+                )
+            )
+
+        else:
+
+            model = (
+                Qwen3VLForConditionalGeneration
+                .from_pretrained(
+                    self.model_name,
+                    dtype=dtype,
+                )
+                .to(self.device)
+            )
+
+        # 2. Restore trained adapter if provided
+        if self.adapter_path is not None:
+
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(
+                model,
+                self.adapter_path,
+                is_trainable=False,
+            )
+
+            print("Loaded adapter:", self.adapter_path)
+
+        else:
+            print("Using original base model")
+
+        # 3. Configure inference
+        model.requires_grad_(False)
+
+        model.config.use_cache = True
+        model.config.text_config.use_cache = True
+
+        model.eval()
+
+        self.model = model
 
     def prepare_batch_inputs(self,messages_batch):
 
