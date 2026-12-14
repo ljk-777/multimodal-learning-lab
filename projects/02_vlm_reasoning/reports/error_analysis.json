@@ -1,0 +1,98 @@
+{
+  "total_samples": 2017,
+  "finetuning_transitions": {
+    "multimodal": {
+      "correct_to_correct": 1714,
+      "correct_to_wrong": 43,
+      "wrong_to_correct": 110,
+      "wrong_to_wrong": 150
+    },
+    "text_only": {
+      "correct_to_correct": 1307,
+      "correct_to_wrong": 79,
+      "wrong_to_correct": 103,
+      "wrong_to_wrong": 528
+    }
+  },
+  "visual_transitions": {
+    "base": {
+      "correct_to_correct": 1307,
+      "correct_to_wrong": 79,
+      "wrong_to_correct": 450,
+      "wrong_to_wrong": 181
+    },
+    "sft": {
+      "correct_to_correct": 1336,
+      "correct_to_wrong": 74,
+      "wrong_to_correct": 488,
+      "wrong_to_wrong": 119
+    }
+  },
+  "subject_analysis": {
+    "language science": {
+      "total": 44,
+      "multimodal": {
+        "base_accuracy": 0.9772727272727273,
+        "sft_accuracy": 0.9772727272727273,
+        "gain": 0.0
+      },
+      "text_only": {
+        "base_accuracy": 0.7272727272727273,
+        "sft_accuracy": 0.7272727272727273,
+        "gain": 0.0
+      }
+    },
+    "natural science": {
+      "total": 1209,
+      "multimodal": {
+        "base_accuracy": 0.8172043010752689,
+        "sft_accuracy": 0.858560794044665,
+        "gain": 0.04135649296939614
+      },
+      "text_only": {
+        "base_accuracy": 0.7138130686517783,
+        "sft_accuracy": 0.7196029776674938,
+        "gain": 0.005789909015715522
+      }
+    },
+    "social science": {
+      "total": 764,
+      "multimodal": {
+        "base_accuracy": 0.9502617801047121,
+        "sft_accuracy": 0.9725130890052356,
+        "gain": 0.022251308900523514
+      },
+      "text_only": {
+        "base_accuracy": 0.6426701570680629,
+        "sft_accuracy": 0.6649214659685864,
+        "gain": 0.022251308900523514
+      }
+    }
+  },
+  "output_analysis": {
+    "base": {
+      "multimodal": {
+        "mean_characters": 6.793257312840852,
+        "max_characters": 75,
+        "letter_only_rate": 0.6524541398116014
+      },
+      "text_only": {
+        "mean_characters": 17.860684184432326,
+        "max_characters": 124,
+        "letter_only_rate": 0.3083787803668815
+      }
+    },
+    "sft": {
+      "multimodal": {
+        "mean_characters": 1.0,
+        "max_characters": 1,
+        "letter_only_rate": 1.0
+      },
+      "text_only": {
+        "mean_characters": 1.0,
+        "max_characters": 1,
+        "letter_only_rate": 1.0
+      }
+    }
+  }
+}
